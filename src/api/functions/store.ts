@@ -291,7 +291,13 @@ export async function listProducts({
         inventoryMode === "PER_PRODUCT"
           ? (p.totalSoldCount as number) || 0
           : undefined,
-      ...(includeInactive && { isOpen }),
+      ...(includeInactive && {
+        isOpen,
+        additionalEmailText:
+          typeof p.additionalEmailText === "string"
+            ? p.additionalEmailText
+            : undefined,
+      }),
       variants: data.variants.map((v) => ({
         variantId: v.variantId as string,
         name: v.name as string,

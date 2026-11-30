@@ -161,6 +161,49 @@ describe("GET /products", () => {
   });
 });
 
+describe("Additional email text in product lists", () => {
+  const additionalEmailText = "Pick up your order at the front desk.";
+
+  beforeEach(() => {
+    (app as any).redisClient.flushall();
+    ddbMock.reset();
+    ddbMock.on(ScanCommand).resolves({
+      Items: [
+        {
+          ...testingProductDefinition,
+          additionalEmailText: { S: additionalEmailText },
+        },
+        testingProductLargeVariant,
+      ],
+    });
+  });
+
+  test("returns saved confirmation text to the store editor", async () => {
+    const response = await app.inject({
+      method: "GET",
+      url: "/api/v1/store/admin/products",
+      headers: { authorization: `Bearer ${testJwt}` },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json().products).toMatchObject([
+      { productId: "testing", additionalEmailText },
+    ]);
+  });
+
+  test("omits confirmation text from the public product list", async () => {
+    const response = await app.inject({
+      method: "GET",
+      url: "/api/v1/store/products",
+    });
+
+    expect(response.statusCode).toBe(200);
+    const [product] = response.json().products;
+    expect(product).toMatchObject({ productId: "testing" });
+    expect(product).not.toHaveProperty("additionalEmailText");
+  });
+});
+
 describe("GET /products/{productId}", () => {
   beforeEach(() => {
     (app as any).redisClient.flushall();
